@@ -1,0 +1,31 @@
+name: Decode binary assets
+on:
+  push:
+    paths: ['.github/workflows/decode-binary.yml']
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 assets into place
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          root=Path('_binary')
+          for p in root.rglob('*.b64'):
+              rel=p.relative_to(root).as_posix()[:-4]
+              out=Path(rel); out.parent.mkdir(parents=True,exist_ok=True)
+              out.write_bytes(base64.b64decode(p.read_bytes()))
+          print('decoded')
+          PY
+          rm -rf _binary .github/workflows/decode-binary.yml
+      - name: Commit decoded site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Decode binary assets for GitHub Pages [skip ci]"
+          git push
